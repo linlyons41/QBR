@@ -1,0 +1,1558 @@
+        AGO   .START
+          
+  INTRODUCTION TO QBR, WHICH READS A   .PRN LISTING, AND 
+  THE SYSIN FILE CONTAINING LABELS WHERE A USER WANTS BREAK POINTS
+  AND CREATES BREAK POINT COMMANDS.  ALONG WITH THE BREAK POINT
+  COMMAND, IT LISTS THE LABEL AND OPCODE, AND LIST COMMANDS
+  FOR THE OPERAND(S).  FOR EXAMPLE:
+  FE000. IS THE LOAD ADDRESS.  0062A. IS THE LISTINGS ADDRESS.
+ 
+A FE000.+0062A.  GETR8TRT MVC  L 11R%+31F. 1  L 11R%+33F. 1  D200B31F
+  L 11R%+31F. = R11+31F.  FOR 1 BYTE.
+
+  I USE THE SPFLITE EDITOR WHICH ACTS VERY SIMILAR TO ISPF.
+  I CREATE A NOTEPAD FILE THAT CONTAINS THESE 2 LINES
+  AND I CHANGE ALL  ASDF  TO THE PROGRAM NAME THAT I WANT TO TEST.
+
+C:\USERS\LIN\DOCUMENTS\Z390CODE\ASDF
+S FF230.!=C'DCB'  (=,!=,<,<=,>,>=)  <===(CAUSE I FORGET, AND I USE IT)
+
+  I USE 5 COMMANDS AND 5 .BAT  FILES
+C:\USERS\LIN\DOCUMENTS\Z390CODE\ASDF     ASSEMBLE, LINL, AND RUN
+C:\USERS\LIN\DOCUMENTS\Z390CODE\ASDFB    CREATE BREAK PT FILFE
+C:\USERS\LIN\DOCUMENTS\Z390CODE\ASDFR    JUST RUN
+C:\USERS\LIN\DOCUMENTS\Z390CODE\ASDFT    TEST W/O     BREAK PTS
+C:\USERS\LIN\DOCUMENTS\Z390CODE\ASDFTT    TEST WITH BREAK PTS SET.
+
+  THESE ARE THE .BAT FILES I USE.  JUST NOW I COPIED 5 BAT FILES
+  AND THE CONTROL CARDS, AND CREATED THE FILES I NEED FOR TEST AND
+  THEN RAN THE TEST.   THE 5 BAT AND 1 CONTROL CARD FILES ARE:
+
+ASDF.BAT     ASMLG  ASSEMBLE, LINK, AND GO
+ASDFB.BAT     JUST CREATE  BREAK POINT FILE.
+ASDFR.BAT     TEST RUN TO RENEW THE OUTPUT
+ASDFT.BAT     TEST W/O BREAK POINTS
+ASDFTT.BAT    TEST WITH BREAK POINTS
+
+WHEN YOU'RE YOU HAVE A NEW PROGRAM, YOU WANT THE  "B"  BAT
+TO BE SIMILAR, BUT ALL THE REST MUST POINT TO YOUR PROGRAM.
+
+====================================================================
+YOU NEED TO CHANGE ASDF TO YOUR PROGRAM NAME
+
+AND  CHANGE  C:\USERS\LIN\DOCUMENTS\Z390CODE\  TO YOUR LIBRARY
+====================================================================
+         PUT THIS SOURCE INTO YOUR PROGRAM LIBRARY.
+         DO THIS FIRST, ONLY ONCE,  TO GET THE QBR LOAD MODULE.
+C:\USERS\LIN\DOCUMENTS\Z390CODE\QBR
+         THEN USE THE PROBRAM LATER IN THE  "B"  STEP.
+
+SET G=C:\USERS\LIN\DOCUMENTS\Z390CODE\QBR
+SET SYSPRINT=%G%.QBR.SYSPRINT.TXT
+SET    SYSIN=%G%.QBR.SYSIN.TXT
+SET       IN=%G%.QBR.PRN
+SET      OUT=%G%.QBR.OUT.TXT
+BAT\ASMLG %G%.MLC  TIME(1)
+
+====================================================================
+
+IN GENERAL, THE ASMLG FILE DOES YOUR ASSEMBLE LINK AND GO
+THE  R  ROUTINE JUST RUNS THE GO  STEP
+THE  T  ROUTINE RUNS TEST MODE
+THE  B  ROUTINE READ CONTROL CARDS AND LISTING AND CREATES BREAK POINTS
+THE  TT  ROUTIN DOES THE TEST WITH BREAK POINTS SET.
+
+NOTE, I'VE USED SYSPRINT, SYSIN, IN, AND OUT FILES.
+YOU'LL WANT ALL YOUR OWN, EVERY TIME, EXCEPT THE "B" STEP.
+
+                                        ASDF.BAT ASSEMBLE + TEST
+SET G=C:\USERS\LIN\DOCUMENTS\Z390CODE\ASDF
+SET SYSPRINT=%G%.SYSPRINT.TXT
+SET    SYSIN=%G%.SYSIN.TXT
+SET       IN=%G%.PRN
+SET      OUT=%G%.YOUR.OUT.TXT
+BAT\ASMLG %G%.MLC  TIME(1)
+                                        ASDFB.BAT CREATE BREAK PTS
+SET G=C:\USERS\LIN\DOCUMENTS\Z390CODE\ASDF
+SET SYSPRINT=%G%.QBR.SYSPRINT.TXT
+SET    SYSIN=%G%.QBR.SYSIN.TXT
+SET       IN=%G%.PRN
+SET      OUT=%G%.QBR.OUT.TXT
+BAT\EZ390  C:\USERS\LIN\DOCUMENTS\Z390CODE\QBR
+
+                                        ASDFR.BAT JUST RUN
+SET G=C:\USERS\LIN\DOCUMENTS\Z390CODE\ASDF
+SET SYSPRINT=%G%.SYSPRINT.TXT
+SET    SYSIN=%G%.SYSIN.TXT
+SET       IN=%G%.PRN
+SET      OUT=%G%.YOUR.OUT.TXT
+BAT\EZ390 %G%.MLC  TIME(1)
+                                  ASDFT.BAT TEST W/O BREAK PTS
+SET G=C:\USERS\LIN\DOCUMENTS\Z390CODE\ASDF
+SET SYSPRINT=%G%.SYSPRINT.TXT
+SET    SYSIN=%G%.SYSIN.TXT
+SET       IN=%G%.PRN
+SET      OUT=%G%.YOUR.OUT.TXT
+BAT\EZ390 %G%.MLC  TEST  TIME(8888)
+                              ASDFTT.BAT TEST WITH BREAK PTS
+SET G=C:\USERS\LIN\DOCUMENTS\Z390CODE\ASDF
+SET SYSPRINT=%G%.SYSPRINT.TXT
+SET    SYSIN=%G%.SYSIN.TXT
+SET       IN=%G%.PRN
+SET      OUT=%G%.YOUR.OUT.TXT
+SET    BREAK=%G%.QBR.OUT.TXT
+BAT\EZ390 %G%.MLC  TEST(BREAK)    TIME(8888)
+
+
+LOADLOC=FE000
+LISTLEN=61
+INSTLEN=37
+
+BREAK=GETR8*,Z,ZZ,ERR,GETSYSIN,GETIN,READIN,SORT-4
+BREAK=FOUND,SETF,DATA,INST
+BREAK=TESTOPC*
+BREAK=MAKELIST,MAKERX,MAKELOOP,GETAREG
+
+LIST=CARD,LISTLEN,DATALEN,LABEL,IDMSG,LOADLOC,LGETMAIN
+
+LOADLOC=13R%
+LIST=LINE=121,ATLINE,LBLOPCDE
+
+LOADLOC=8R%
+LIST=DSTRING,DLOADLOC
+
+LOADLOC=FE000
+OPCODE=ED
+===============================================================
+V02.20   DOES HAVE AN ERROR, BUT DOES SEEM TO WORK
+V02.23   AFTER MUCH HAIR PULLING, IT DOES SEEM TO WORK.
+V02.24   FIXED THE LOADLOC ON OPCODE RECORDS.
+V02.25B   IS WITHOUT THE LISTING INSTRUCTION ON THE BREAK RECORD
+V02.25C   CORRECTED LIST LENGTH, ADDED  LIDE=121,ETC
+V02.26   MINOR CHANGE TO GETMAIN / DSECT CLEAR.
+V02.26A  SOME DC INSTRUCTION WERE LISTED AS BREAK PTS.  FIXED
+V03.02   REARRANGED SOME SUBROUTINES.
+V03.03   OPCDE=NAME,NAME,NAME  WORKS!!!
+V03.04   CLEAN UP PROCESSING.
+V03.05   PUT INST LENGTHS INTO INST LIST COMMANDS
+V03.06   WROTE AND USED CLEAR MACRO TO CLEAR GETMAIN AREA.
+V03.07   FIXED MAKELEN ROUTINE.  RATHER A BEAR. THANK YOU CLAUDE
+V03.08   CHANGED THE NAME TO QBR.  ROLLS OF THE TONGUE EASIER.
+
+DEFAULT GETMAIN IS 8K  (PARM='2')  YOU CAN HAVE MORE  (PARM='4')
+
+SYSIN KEYWORDS ARE:
+
+  LOADLOC=  80000   FF000   FE000   (4K BOUNDS ARE NICE.
+  LOADLOC=  4R%, 13R%  TO CREATE LIST COMMANDS FOR DSECT LABELS
+  LISTLEN=32  LENGTH OF LIST=LABEL DISPLAY
+  INSTLEN=32  LENGTH OF INST OPERAND DISPLAY
+  BREAK=LABEL,LABEL    ETC, PLACES TO SET BREAK POINTS
+  LIST=LABEL,  GENERATE LIST COMMANDS FOR THESE
+  LIST=LABEL,LABEL=121,LABEL     (TO SET LENGTH=121 THIS TIME ONLY)
+
+  LOADLOC=  80000   FF000   FE000  **MUST BE LAST IN THE LIST!!!
+  OPCODE=TRT,ED*  INSTRUCTIONS THAT I WANT TO STOP AT.
+
+  NOTE: OPCODE= WAS INTENDED FOR MACRO NAMES, HOWEVER THEY DON'T
+        HAVE A LOCATION IN THE LISTING, SO IT DIDN'T WORK.
+        IF YOU WANT TO DO THAT, PUT  BUB  DS  0H  AND  BUB1  DS  0H
+
+  THE FOLLOWING WERE JUST FOR TESTING AND WERE MARGINALLY USEFUL.
+
+  STOPLOC= LISTING LOC TO ABEND S0C3  TO HELP WITH TESTING
+  STOP#= PRN RECORD # TO ABEND S0C3   (NEVER USED)
+
+  NOTE: * IMPLIES A PREFIX SO ED* GETS ED AND EDMK.  ED JUST GETS ED.
+
+  USER MUST !!! PUT LABELS WITH CORRECT LOADLOC LOCATIONS/REGISTERS.
+  YOU CAN DO THIS WRONG.  I HAVE DONE IT WRONG.  IT'S PRETTY EASY
+
+GENERAL DESCRIPTION OF SECTIONS OF CODE.
+
+  NORMAL INITIALIZATION.
+  GETMAIN FOR 2K (OR MORE) WORK AREA.
+  FIRST 1.5K ARE FIELDS THAT
+  I TOOK OUT OF THE W/A OF THE PROGRAM.
+  THEN ABOUT 1K OF TRT TABLES TO FIND VARIOUS THINGS
+  AFTER THAT IN THE GETMAIN I BUILD A 64 BYTE DSECT FOR EVERY
+  LABEL OR OPCODE SPECIFIED.
+   THEN INITIALIZE THE 256 BYTE TRT TABLES.
+   THE FIRST ONES ARE MAINLY SPACES.
+   THE LAST HALF DOZEN ARE MAINLY ZEROS
+    THEN GO TO  OPEN  TO OPEN FILES.
+    AND READ SYSIN AT
+  GETSYSIN, SKIPS BLANKS IN COL-1
+    AND TESTS KEYWORDS=
+  GETR8 IS CALLED TO SET UP BREAK= (AND A=), LIST=, AND OPCODE=
+  ZZ= EODAD FOR SYSIN.
+    LIST THE MAIN TABLE
+    SORT IT, SET UP TRT-TABLE FOR FIRST CHARACTER OF LABELS,
+    AND LIST IT AGAIN
+    THEN SAVE OPCODES IN THE TABLE AND LIST IT AGAIN.
+  GETIN CALLS READIN TO READ THE PRN FILE AND THROW RECORDS AWAY.
+  CHECK THE TABLE AND CALL ...
+    FOUND TO FORMAT THE OUTPUT BREAK/LIST RECORD.
+  Z=END OF PRN FILE,
+    PRINT TOTALS INCLUDING WHICH LABELS WERE AND WERE NOT FOUND.
+    CLOSE FILES, FREEMAIN,  EXIT.
+
+REALIZED I COULD ELIMINATE SORT IF, WHILE LOADING THE TABLE,
+I MOVED HIGHER ENTRIES UP 1 PLACE AND PUT NEW ENTRY IN IT'S SPOT.
+HOWEVER, IT WORKS AND THERE'S JUST NOT ENOUGH BENEFIT TO MAKE
+THAT CHANGE,  GETR8  AND  "LAST"  ARE JUST TO INTERTWINED.
+TOO BAD, IT WOULD HAVE BEEN NICE, BUT I'M JUST NOT UP TO IT.
+
+.START   ANOP
+* ---------------------------------
+         MACRO
+&LBL     CLEAR  &FROM,&TO,&C=,&X=
+&LBL     $$LA  14,&FROM
+         $$LA  15,&TO
+         LA    0,1(14)
+         LR    1,15
+         SR    1,0
+         SR    15,15
+         AIF   (T'&C NE 'O').C
+         AIF   (T'&X NE 'O').X
+         MNOTE 12,'EITHER C= OR X= IS NEEDED'
+         MEXIT
+.C       MVI   0(14),C&C
+         ICM   15,8,=C&C
+         AGO   .MVCL
+.X       MVI   0(14),X&X
+         ICM   15,8,=X&X
+.MVCL    MVCL  0,14
+         MEND
+* ---------------------------------
+         MACRO
+&LBL     ERR   &BC,&MSG
+         LCLA  &N
+&L       SETC  'SYS&SYSNDX'
+&LBL     REVB  &BC,&L.Z
+         BAL   R14,ERR
+         DC    AL1(L'&L.M-1)
+&L.M     DC    C&MSG
+&L.Z     DS    0H
+         MEND
+* ---------------------------------
+         MACRO
+&LBL     $$LA  &REG,&FLD
+         LCLC     &F,&G,&H
+&F       SETC ' &FLD(1)'
+&G       SETC  '&FLD(1,1)'
+&H       SETC  '&FLD'(1,1)
+         MNOTE  ,'FLD(1,1)  (2) IN THIS CASE, = &FLD(1,1) &F &G &H'
+         AIF   ('&H.' NE '(').A
+&LBL     LA    &REG,0&FLD
+         MEXIT
+.A       ANOP
+&LBL     LA    &REG,&FLD
+         MEND
+* ------------------------------------
+         MACRO
+&LABEL   REVB  &COND,&TO
+         LCLC  &C,&B
+         LCLA  &LEN
+         AIF   ('&COND' NE 'B').ADDREM
+&LABEL   NOP   &TO
+         MEXIT
+.ADDREM  ANOP
+&LEN     SETA  K'&COND
+         AIF   ('&COND'(2,1) NE 'N').ADD
+&B       SETC  '&COND'(3,&LEN-2)
+         AGO   .DOIT
+.ADD     ANOP
+&B       SETC  '&COND'(2,&LEN-1)
+&B       SETC  'N&B'
+.DOIT    ANOP
+&LABEL   B&B    &TO
+         MEND
+* -----------------------------------------------------------
+         MACRO
+&LABEL   BUBBLE  &FIRST=,&END=,&ENTLEN=,&KEY=,&KEYLEN=
+&LABEL   $$LA  1,&FIRST
+         LCLC  &SYS
+         LCLA  &K
+&K       SETA  &KEY
+&SYS     SETC  'SYS&SYSNDX.'
+         $$LA  15,&ENTLEN
+         $$LA  0,&END
+         LR    14,0
+         SR    0,15
+         ST    1,0(13)
+         CH    15,=H'64'
+         BH    *+8
+         LA    14,8(13)
+&SYS.C   CLC   &K.(&KEYLEN,1),&ENTLEN+&K.(1)
+         BNH   *+22
+         MVC   0(&ENTLEN,14),0(1)
+         MVC   0(&ENTLEN,1),&ENTLEN.(1)
+         MVC   &ENTLEN.(&ENTLEN.,1),0(14)
+         LA    1,&ENTLEN.(1)
+         CR    1,0
+         BL    &SYS.C
+         SR    0,15
+         L     1,0(13)
+         CR    1,0
+         BL    &SYS.C
+         MEND
+* -----------------------------------------------------------
+         MACRO
+&LBL     $     &TEXT
+         LCLA  &N
+         LCLC  &L
+&L       SETC  'SYS&SYSNDX'
+&N       SETA  K'&TEXT-3
+&LBL     DC    AL1(&N),C&TEXT
+&L       EQU   *
+         MEND
+* ---------------------------------
+QBR      START 0
+         USING *,12,11
+         YREGS
+         B     BEG-QBR(15)
+         DC    AL1(LIDMSG)
+*
+IDMSG    DC    C'QBR V03.08 ASM &SYSTIME &SYSDATE, RUN'
+TIMED    DC    X'4021214B202020',C' AT'
+TIMED2   DC    X'4021206A20206A2020'
+LIDMSG   EQU   *-IDMSG
+         SAVE  (14,12)             THESE ARE
+         PACK  DW,12(3,R13)                 JUST FOR
+         UNPK  DW(5),12(3,R13)                      TESTING
+BEG      STM   14,12,12(13)
+         LR    12,15
+         LA    11,4095
+         LA    11,1(12,11)     INIT DONE.
+         L     3,0(1)
+         CLI   1(R3),0
+         BE    NOPARM
+         LH    R1,0(R3)
+         BCTR  R1,0
+         MVC   CARD(0),2(R3)
+         EX    R1,*-6
+         CLI   CARD,C'0'
+         BL    *+16
+         MVC   LGETMAIN+3(1),CARD
+         MVC   CARD,CARD+2
+*
+         CLC   =C'TEST',CARD
+         BNE   NOPARM
+         MVC   FLAGTEST,CARD+5
+NOPARM   MVC   CARD,CARD-1
+         L     R2,LGETMAIN
+         N     R2,=F'15'
+         SLL   R2,12
+         SH    R2,=H'42'
+         ST    R2,LGETMAIN
+         LR    R0,R2
+         LR    R3,R13         SAVE CALLER'S R13
+         GETMAIN  R,LV=(0)
+         ST    R1,AGETMAIN
+         LR    R13,R1
+         USING SAVEAREA,13
+* ------------------------------------
+         STM   15,2,DW
+         CLEAR  SAVEAREA,ZEROTBLS,C=' '
+         LA     R2,TABLE
+         AH    R2,=H'4000'
+         CLEAR  ZEROTBLS,(R2),X='00'
+         LM    15,2,DW
+* ------------------------------------
+*
+*          LR    R14,R1
+*          LA    R15,2
+*          MVI   0(R14),C' '
+* CLEAR2   LA    R0,7
+* CLEAR6   MVC   1(256,R14),0(R14)
+*          LA    R14,256(R14)
+*          BCT   R0,CLEAR6
+*          LA    R14,ZEROTBLS
+*          MVI   0(R14),0
+*          BCT   R15,CLEAR2
+* ------------------------------------
+         ST    R3,4(R13)
+         ST    R13,8(R3)
+         LA    R14,0(R1,R2)
+         SH    R14,=H'128'
+         ST    R14,EGETMAIN
+         ST    R14,ETABLE
+         LA    R15,TABLE
+         ST    R15,ATABLE
+         ST    R15,ETABLE
+         ST    R15,LAST
+         ST    R15,LAST+4
+* ------------------------------------
+         MVI   FINDSPAC+C' ',C' '
+         MVI   FINDCHAR+C' ',0
+         MVC   TESTHEX+C'A'(60),TESTHEXI
+*
+         MVI   FINDCOMA+C',',C','
+         MVI   FINDCOMA+C' ',C' '
+*
+         MVI   FINDEND+C' ',1
+         MVI   FINDEND+C',',2
+         MVI   FINDEND+C'*',3
+         MVI   FINDEND+C'+',4
+         MVI   FINDEND+C'-',5
+         MVI   FINDEND+C'=',6
+*        MVC   ATLINEI(17),INITATL    A FF000.+12345.
+         MVC   LINE-5(5),=X'0055000040'
+         MVC   ATLINE-5(5),=X'0055000040'
+**       MVC   CARD-5(5),=X'0054000040'
+         MVC   SEPLINE-5,=X'0050000040'
+         MVI   SEPLINE,C'='
+         MVC   SEPLINE+1(99),SEPLINE
+         MVC   SEPLINE+45(13),=C' L A B E L S '
+*        MVC   SEPLINE(2),=C'+='
+*        MVC   SEPLINE+2(80),SEPLINE
+*
+         TIME  DEC
+         STM   0,1,12(13)
+         ED    TIMED,17(13)
+         ED    TIMED2,12(13)
+*
+         B     OPEN
+INITATL  DC    C'A F0123.+12345. '
+TESTHEXI DC    6X'00',41C' ',10X'00',6C' '
+* ------------------------------------
+         PUSH  PRINT
+         PRINT NOGEN
+         USING IHADCB,2
+OPENMSG  DC    C'........ OPENED FOR OUTPUT, RECFM=   LRECL=..... '
+OPENSYSP MVC   OPENMSG(8),DCBDDNAM
+         OPEN  ((2),OUTPUT)
+         MVC   LINE(LIDMSG),IDMSG
+         PUT   SYSPRINT,LINE-1
+         MVC   LINE,LINE-1
+         B     OPENM
+OPENO    MVC   OPENMSG(8),DCBDDNAM
+         MVC   OPENMSG+20(3),=C'OUT'
+         OPEN  ((2),OUTPUT)
+         B     OPENM
+OPENI    MVC   OPENMSG(8),DCBDDNAM
+         MVC   OPENMSG+20(3),=C' IN'
+         OPEN  ((2),INPUT)
+OPENM    UNPK  OPENMSG+34(3),DCBRECFM(2)
+         TR    OPENMSG+34(2),HEX-240
+         MVI   OPENMSG+36,C' '
+         LH    R0,DCBLRECL
+         CVD   R0,16(13)
+         OI    23(13),X'0F'
+         UNPK  OPENMSG+43(5),21(3,13)
+NOTSYSP  MVC   LINE(L'OPENMSG),OPENMSG
+         BAL   R10,PUTLINE
+         BR    R9
+         DROP  2
+         POP   PRINT
+* ------------------------------------
+* ========================= COMMON WRITE ROUTINES ===============
+*
+* PUTBADDR DC    CL20' '             THIS PREVENTS DUPLICATE BREAK
+* PUTBREAK CLC   PUTBADDR,LINE       POINT LOCATIONS, WHEN A LABEL
+*          BER   R9                  IS FOUND ON A LABEL + CODE.
+*          MVC   PUTBADDR,LINE
+* PUTBREAP PUT   OUT,LINE
+* **       B     PUTLINE
+WTOATLIN MVC   LINE,ATLINE
+         CLI   SEPLINE,C' '
+         BE    WTOLINE
+         WTO   MF=(E,SEPLINE-5)
+         MVI   SEPLINE,C' '
+WTOLINE  WTO   MF=(E,LINE-5)
+         B   PUTLINE
+*
+PUTATLIN MVC   LINE,ATLINE
+PUTOUT   CLC   LINE(33),SPACES
+         BE    PUTLINE
+         PUT   OUT,LINE
+         B     PUTLINE
+*
+PUTCARD  MVC   LINE(80),CARD
+* PUTLINE  CLC   LINE(44),SPACES
+*          BNE   PUTLINEP
+*          MVC   LINE+2(20),0(R3)
+*          MVC   LINE+24(40),53(R3)
+PUTLINE  PUT   SYSPRINT,LINE-1
+         MVC   LINE,LINE-1
+         BR    R10
+*
+*          MVI   LINE+5,C'-'
+*          MVC   LINE+6(55),LINE+5
+*          LR    R0,R10
+*          SR    R0,R12
+*          ST    R0,12(R13)
+*          UNPK  LINE+33(5),14(3,R13)
+*          TR    LINE+33(4),HEX-240
+*          MVI   LINE+37,C'-'
+*          MVC   LINE+17(16),=C'BLANK LINE FROM '
+*          MVC   LINE+40(6),0(R3)
+* PUTLINEP PUT   SYSPRINT,LINE-1
+*          MVC   LINE,LINE-1
+*          BR    R10
+* ============================================
+* ERROR ROUTINE CAN BE USED FROM SEVERAL TESTS.
+* IT LISTS THE PROGRAM LOCATION, ALONG WITH THE ERROR MSG.
+* -------------------------------------------------
+         DC    F'0'
+ERR      LA    R1,0(R14)
+         ST    R1,ERR-4
+         STM   R14,R1,DW
+         TM    DCBOFLGS-IHADCB+SYSPRINT,DCBOFOPN
+         BO    ERRA
+         LA    R2,SYSPRINT
+         BAL   R9,OPENSYSP
+         LM    R14,R1,DW
+ERRA     STM   R14,R1,DW
+         SR    R1,R12
+         ST    R1,12(R13)
+         UNPK  ERRMSG+13(5),14(3,R13)
+         TR    ERRMSG+13(4),HEX-240
+         MVI   ERRMSG+17,C' '
+         MVC   LINE+1(L'ERRMSG),ERRMSG
+         CLI   LINE+19,C'$'
+         BNE   *+8
+         MVI   LINE+19,C' '
+         SR    R2,R2
+         IC    R2,0(R14)
+         MVC   LINE+1+L'ERRMSG(0),1(R14)
+         EX    R2,*-6
+ERR$     L     R14,ERR-4
+         CLI   1(R14),C'$'
+         BNE   ERRWRITE
+ERR$$$   LA    R15,LINE+5+L'ERRMSG(R2)     LABEL FOR TESTING
+         MVC   0(40,R15),CARD
+ERRWRITE WTO   MF=(E,LINE-5)
+         OI    RC,12
+         SP    ERR#,P1
+         BP    GETSYSIN
+         BAL   R9,PRINTDOC
+ERRABEND ABEND 1
+ERRMSG   DC   C'SYSIN ERR AT .... '
+ERR#     DC    P'9'
+* ------------------------------------
+SAVINSTL LA    R5,INSTLEN+1   INSTLEN=
+         B     SAVLISTL+4
+SAVLISTL LA    R5,LISTLEN+1   LISTLEN=
+         CLI   CARD+8,C'0'
+         ERR   BL,'$BAD LENGTH REQUEST'
+         TRT   CARD+8(4),FINDCOMA
+         ERR   BZ,'$LEN REQ TOO LONG'
+         LR    R2,R1
+         S     R2,=A(CARD+9)
+         MVC   0(0,R5),CARD+8
+         EX    R2,*-6
+         B     GETSYSIN
+* ------------------------------------
+SAVLOADL MVC   CARD+3(5),SPACES         LOADLOC=9R%   <==  +9
+         MVI   CARD+13,C'.'
+         MVC   LOADLOC(6),CARD+5
+         CLC   =C'R%',CARD+9
+         BE    SAVLOADM
+         MVC   LOADLOC(6),CARD+6        LOADLOC=11R%   LOADL00011R%
+         CLC   =C'R%',CARD+10           LOADLO..11R%
+         BE    SAVLOADM
+         MVC   LOADLOC(6),CARD+8
+SAVLOADM MVC   LINE+16(8),=C'LOADLOC='
+         MVC   INITATL+2(6),LOADLOC
+         MVC   LINE+16+8(6),LOADLOC
+         MVI   LINE+16+8+6,C'+'
+         BAL   R10,PUTLINE
+         B     GETSYSIN
+* ===================================== OPEN======================-
+OPEN     LA    R2,SYSPRINT
+         BAL   R9,OPENSYSP
+         LA    R2,SYSIN
+         BAL   R9,OPENI
+         LA    R2,IN          THESE ARE THE FILE OPEN ROUTINES.
+         BAL   R9,OPENI       ONCE DONE, WE COULD USE THIS AREA
+         LA    R2,OUT         FOR WORK AREAS.
+         BAL   R9,OPENO
+         LA    R8,TABLE
+         ST    R8,BEGLABEL
+* ========================FALL THROUGH TO READ
+GETSYSIN GET   SYSIN
+         MVC   CARD(80),0(R1)
+GOTSYSIN CLI   CARD,C' '
+         BE    GETSYSIN     SKIP BLANKS
+         MVC   LINE(80),CARD
+* -----------------------------------
+         WTO   MF=(E,LINE-5)
+         CLC   =C'LOADLOC=',CARD
+         BE    SAVLOADL
+         BAL   R10,PUTLINE
+         CLC   =C'INSTLEN=',CARD
+         BE    SAVINSTL
+         CLC   =C'LISTLEN=',CARD
+         BE    SAVLISTL
+         CLI   CARD,C'O'  =C'OPCODE=',CARD
+         BE    SAVEOPCD
+         CLI   CARD,C'B'  =C'BREAK=',CARD
+         BE    GETR8+4
+         CLI   CARD,C'A'   AT=
+         BE    GETR8+4
+         CLI   CARD,C'L'  =C'LIST=',CARD
+         BE    GETR8+4
+         CLC   =C'STOPLOC=',CARD
+         BE    SETSTOPA
+         CLC   =C'STOP#=',CARD
+         BE    SETSTOP#
+         ZAP   ERR#,P0
+         ERR   B,'$UNKNOWN CONTROL CARD INPUT'
+         EX    0,*
+*
+SAVEOPCD CLI   RECORD+1,C' '
+         ERR   BNE,'$CAN ONLY HAVE 1 SINGLE OPCODE= COMMAND'
+         MVC   RECORD+1(80),CARD
+         B     GETSYSIN
+*
+SETSTOPA MVC   STOPLOC,CARD+8
+         B     GETSYSIN
+SETSTOP# MVC   CARD,CARD+7
+         BAL   R14,GET##
+         MVC   REC#+4,DW+4
+         B     GETSYSIN
+*
+         PACK  DW,CARD(0)
+GET##    CLI   CARD,C'0'
+         BL    GET##X
+         LA    R1,CARD
+         LA    R1,1(R1)
+         CLI   0(R1),C'0'
+         BNL   *-8
+         CLI   0(R1),C' '
+         BNE   GET##X
+         S     R1,=A(CARD+1)
+         EX    R1,GET##-6
+         CVB   R0,DW
+         BR    R14
+GET##X   ERR   B,'$BAD NUMERIC REQUEST'
+* -----------------------------------
+* WE'RE GOING TO LOAD THE ENTIRE LINE OF BREAK= OR LIST= ENTRIES
+* -----------------------------------
+* SETLIST  MVC   CARD,CARD+5         LIST=LABEL,LABEL
+*          LA    R5,LISTLEN
+*          B     SETBREAK+10
+* *
+* SETBREAK MVC   CARD,CARD+6         BREAK=LABEL,LABEL+.0C
+*          LA    R5,INSTLEN
+* *
+*          TRT   CARD(4),FINDSPAC
+*          ERR   BZ,'$????LEN=## ERROR'
+*          MVC   0(4,R5),CARD
+*          B     GETIN
+* -----------------------------------
+         DC    A(GETSYSIN)
+GETR8    ST    R14,GETR8-4
+         MVC   TYPE,CARD
+         CLI   CARD,C'A'
+         BE    GETR8TRT
+         CLI   CARD,C'L'
+         BE    GETR8TRT
+         CLI   CARD,C'B'
+         BE    GETR8TRT-4
+         CLI   CARD,C'O'
+         BE    GETR8TRT
+         CLI   CARD,C'Z'
+         BE    GETR8TRT
+GETR8BAD ERR   B,'$BAD SYSIN KEY= RECORD'
+*
+         MVI   CARD,C'A'
+GETR8TRT MVC   TYPE,CARD
+         TRT   CARD(8),FINDEQ
+         BZ    GETR8BAD
+         MVC   CARD,1(R1)
+*
+GETR8TOP L     R8,LAST
+         PUT   SYSPRINT,CARD-1
+         USING DSECT,R8
+         MVC   0(LDSECT,R8),DSECTINI
+         MVC   2(6,R8),LOADLOC
+*
+         LA    R0,LDSECT(R8)
+         ST    R0,LAST
+         C     R0,EGETMAIN
+***      MVC   0(R6,R8),SPACES
+         ERR   BNL,'$TABLE OVERFLOW'
+         TRT   CARD(12),FINDEND
+         ERR   BZ,'$UNKNOWN ERR LOOKING FOR END OF LABEL'
+*
+         STC   2,INDEX
+*
+         LR    R2,R1
+         S     R2,=A(CARD)
+         STH   R2,DSTRLEN
+         BCTR  R2,0
+         CH    R2,=AL2(L'STRING-1)
+         ERR   BH,'$BREAK=????? TOO LONG'
+         MVC   DSTRING(0),CARD
+         EX    R2,*-6
+*
+         LA    R15,DSTRING+1(R2)
+         MVI   0(R15),C' '
+*
+         CLI   INDEX,3
+         BL    GETR8YR1
+*
+         BH    GETPM
+         STH   R2,DSTRLEN
+         LA    R1,1(R1)
+         B     GETR8YR1
+*
+GETPM    CLI   INDEX,6
+         BE    GETR8##
+*
+         CLI   TYPE,C'L'
+         ERR   BE,'$CANNOT HAVE LABEL+/-.0C ON LIST='
+*
+         MVC   CARD,0(R1)
+         TRT   CARD+1(4),FINDCOMA
+         ERR   BZ,'$BREAK=LABEL+.0C TOO LONG'
+         LR    R2,R1
+         S     R2,=A(CARD+1)
+         MVC   DADDLOC(0),CARD
+         EX    R2,*-6
+         B     GETR8YR1
+*
+GETR8##  MVC   CARD,1(R1)
+         TRT   CARD(4),FINDCOMA
+         ERR   BZ,'$LABEL=## LENGTH PROBLEM'
+         LR    R2,R1
+         S     R2,=A(CARD+1)
+         MVC   DLISTLEN(0),CARD
+         EX    R2,*-6
+         B     GETR8YR1
+*
+GETR8YR1 MVC   CARD,1(R1)
+GETR8Z   CLI   CARD,C' '
+         BNE   GETR8TOP
+         L     R14,GETR8-4
+         LA    R0,GETSYSIN
+         ST    R0,GETR8-4
+         BR    R14
+* -----------------------------------
+LISTMEM  MVC   LINE,LINE-1
+         PUT   SYSPRINT,LINE-1
+         MVC   LISTMEMM+16(7),=C' BYTES '
+         LA    R2,2
+         L     R3,LAST
+         S     R3,BEGLABEL
+         L     R4,EGETMAIN
+         S     R4,BEGLABEL
+         B     MEMCVD
+*
+LISTMEML MVC   LISTMEMM+16(7),=C'ENTRIES'
+         SR    R0,R0
+         LR    R1,R3
+         D     R0,=A(LDSECT)
+         LR    R3,R1
+         SR    R0,R0
+         LR    R1,R4
+         D     R0,=A(LDSECT)
+         LR    R4,R1
+*
+MEMCVD   CVD   R3,16(R13)
+         CVD   R4,24(R13)
+         MVC   LINE(L'ED5),ED5
+         ED    LINE(L'ED5),21(R13)
+         MVC   LINE+2+L'ED5(2),=C'OF'
+         MVC   LINE+4+L'ED5(L'ED5),ED5
+         ED    LINE+4+L'ED5(L'ED5),29(R13)
+         MVC   LINE+6+L'ED5+L'ED5(L'LISTMEMM),LISTMEMM
+         PUT   SYSPRINT,LINE-1
+         MVC   LINE,LINE-1
+         BCT   R2,LISTMEML
+         PUT   SYSPRINT,LINE-1
+         BR    R9
+*
+LISTMEMM DC    C'AVAILABLE TABLE  BYTES  USED'
+ED5      DC    X'4020206B202120'
+         LTORG
+*
+* -------------------------------------------------
+LISTABLE LA    R8,TABLE
+         LA    R0,22
+         ZAP   HW,P0
+LISTLOOP MVC   LINE,LINE-1
+         MVC   LINE(1),DTYPE
+         MVC   LINE+3(6),=C'"    "'
+         MVC   LINE+04(4),DLISTLEN
+         MVC   LINE+14(6),=C'"    "'
+         MVC   LINE+15(4),DINSTLEN
+         MVC   LINE+24(6),=C'"    "'
+         MVC   LINE+25(4),DADDLOC
+         MVC   LINE+34(7),DLOADLOC
+         LH    R1,DSTRLEN
+         CR    R1,R0
+         BL    *+6
+         LR    R1,R0
+         STC   R1,LINE+43
+         OI    LINE+43,C'0'
+         MVC   LINE+45(0),DSTRING
+         EX    R1,*-6
+         AP    HW,P1
+         BAL   R10,PUTLINE
+*        PUT   SYSPRINT,LINE-1
+*        MVC   LINE,LINE-1
+*
+         LA    R8,LDSECT(R8)
+         C     R8,LAST
+         BL    LISTLOOP
+*
+         MVC   LINE(L'ED3),ED3
+         ED    LINE(L'ED3),HW
+         MVC   LINE+5(14),=C'ENTRIES LISTED'
+         PUT   SYSPRINT,LINE-1
+         BR    R9
+ED3      DC    X'40202120'
+*
+SORT     L     R2,BEGLABEL
+         L     R3,ENDLABEL
+         LA    R8,2
+*
+BUBBL    BUBBLE  FIRST=(R2),END=(R3),ENTLEN=64,KEY=40,KEYLEN=23
+         L     R2,BEGOPCDE
+         L     R3,ENDOPCDE
+         BCT   R8,BUBBL
+         BR    R9
+*
+LOADOPCD CLI   RECORD+1,C' '
+         BER   R9
+         MVC   CARD(80),RECORD+1
+         MVC   RECORD,SPACES
+         L     R8,LAST
+         ST    R8,BEGOPCDE
+         BAL   R14,GETR8
+         L     R8,LAST
+         ST    R8,ENDOPCDE
+         BR    R9
+* -------------------------------------------------
+         PUSH  USING
+         DROP  8
+         USING DSECT,7
+SETLOC   L     R7,BEGLABEL
+         L     R8,ENDLABEL
+         LA    R6,2
+         LA    R5,LBLTBL      LABEL TABLE
+SETLOCA  SR    R1,R1
+         SR    R15,R15
+         LR    R0,R8
+         SR    R0,R7
+         S     R0,=A(LDSECT)
+         BNP   SETLOCW
+*
+SETLOCL  LA    R1,1(R1)
+         CLI   DSTRING,C' '
+         BE    SETLOCN
+*
+         IC    R15,DSTRING
+         LA    R14,0(R5,R15)
+         CLI   0(R14),0
+         BNE   *+8
+         STC   R1,0(R14)
+*
+SETLOCN LA    R7,LDSECT(R7)
+         CR    R7,R8
+         BL    SETLOCL
+*
+SETLOCW  CLI   BEGOPCDE+3,1
+         BER   9
+         L     R7,BEGOPCDE
+         L     R8,ENDOPCDE
+         LA    R5,OPCDTBL     OPCODE TABLE
+         BCT   R6,SETLOCA
+         BR    R9
+         POP   USING
+* ------------------------------------------
+ZZEND    MVC   CARD,SPACES
+         MVC   CARD(4),=C'Z=99'
+         BAL   R14,GETR8
+         BR    R9
+*
+ZZ       L     R8,LAST
+         ST    R8,ENDLABEL
+         BAL   R9,ZZEND
+         BAL   R9,LOADOPCD
+         BAL   R9,ZZEND
+*
+         BAL   R9,LISTABLE
+         BAL   R9,LISTMEM
+         BAL   R9,SORT
+         BAL   R9,SETLOC
+         BAL   R9,LISTABLE
+         BAL   R9,LISTMEM
+*        BAL   R9,READIN
+         B     GETIN
+*
+PARSLBL  STM   R0,R7,20(R13)       CLEAR W/A
+         MVC   LBLOPCOD,SPACES     CLEAR W/A
+         LA    R5,53(R3)          BEG OF STRING
+         CLI   53(R3),C' '
+         BE    PARSOPC
+*
+         TRT   0(14,R5),FINDSPAC
+         BZ    PARSZ
+         LR    R2,R1
+         SR    R2,R5
+         MVC   LABEL(0),0(R5)
+         EX    R2,*-6
+         LR    R5,R1
+*
+PARSOPC  TRT   0(43,R5),FINDCHAR
+         BZ    PARSZ
+         LR    R5,R1
+         TRT   0(14,R5),FINDSPAC
+         BZ    PARSZ
+         LR    R2,R1
+         SR    R2,R5
+         MVC   OPCODE(0),0(R5)
+         EX    R2,*-6
+*
+         TRT   0(22,R1),FINDCHAR
+         BZ    PARSZ
+         MVC   OPERAND,0(R1)
+PARSZ    STM   R0,R7,20(R13)       RESTOR REGS
+         BR    R9
+*
+READI2   GET   IN
+         CLI   0(R1),C'0'  =C'LISTUSE',0(R1)
+         BNE   READI2
+         CLI   53(R1),C'*'
+         BE    READI2
+         CLC   =C'000000',0(R1)
+         BE    READI2
+         CLC   =C'EQU ',62(R1)
+         BE    READI2
+         CLC   =C'USING ',62(R1)
+         BE    READI2
+         CLC   REL,0(R1)           CHECK FOR END OF LISTING
+         BE    Z
+*
+         AP    #RECREAD,P1
+         LA    R3,0(R1)
+         AP    REC#,P1
+         CP    REC#,REC#+4
+         BNE   *+8
+         BAL   R15,S0C3
+         BR    R2
+*
+REL      DC    X'E985D340'
+         DC    F'0'
+READIN   ST    R9,READIN-4
+READIGET BAL   R2,READI2
+         AP    #RECREAD,P1
+*
+READSAVE MVC   RECORD,NEXTREC
+         MVC   NEXTREC,0(R3)
+         LA    R3,RECORD
+         BAL   R9,PARSLBL
+         CLC   RECORD(6),NEXTREC   Q. SAME LOCATION?
+         BNE   RESTART
+         CLI   NEXTREC+53,C' '
+         BE    RESTART
+         BAL   R9,TESTOPC
+         BZ    READIGET               YES, GET NEXT RECORD
+*
+RESTART  LA    R3,RECORD
+         LA    R4,53(R3)
+         CLI   OPCODE,C' '         Q. DID PARSE GO WELL?
+         BE    READIGET               NO, JUST SKIP TEH RECORD
+         TRT   OPCODE(1),OPCDTBL
+         BNZ   READINZ             Q. VALID LABEL OR OPCODE
+         TRT   LABEL(1),LBLTBL        NO, SKIP THE RECORD
+         BZ    READIGET
+READINZ  L     R9,READIN-4
+         BR    R9
+*
+S0C3     EX    0,*
+         BR    R15
+* -----------------------------------------
+         CLC   OPCODE(0),DSTRING
+TESTOPC  CLI   BEGOPCDE+3,1
+         BE    TESTOPCX
+         CLC   LBLOPCOD,SPACES
+         BE    TESTOPCX
+*
+         L     R8,BEGOPCDE
+TESTOPCL LH    R15,DSTRLEN
+         EX    R15,TESTOPC-6
+         BE    FOUND
+         LA    R8,LDSECT(R8)
+         C     R8,ENDOPCDE
+         BL    TESTOPCL
+TESTOPCX SR    R8,R8
+         BR    R9
+* -----------------------------------------
+CLCSTR   CLC   DSTRING(0),LABEL
+TESTLBL  SR    R2,R2               CALC LOCATION IN LABEL TABLE
+         TRT   LABEL(1),LBLTBL     TO START SEARCHING.
+         BZ    TESTLBLZ            FIRST CHAR MUST MATCH
+         LR    R7,R2               IF NOT, GO CHECK OPCODE TABLE
+         BCTR  R7,0           CALC ADDR OF FIRST ENTRY IN THE
+         SLL   R7,6           LABEL TABLE THAT STARTS WITH THIS
+         L     R8,BEGLABEL    CHARACTER, SO WE DON'T CHECK THE
+         AR    R8,R7          WHOLE TABLE
+         AP    #LBLSTST,P1
+*
+CHKLBL   LH    R2,DSTRLEN
+         EX    R2,CLCSTR
+         BE    FOUND
+         LA    R8,LDSECT(R8)
+         C     R8,ENDLABEL
+         BNL   TESTLBLZ
+         CLC   DSTRING(1),LABEL    ONLY CHECK LABELS THAT START
+         BE    CHKLBL              WITH THE SAME FIRST CHAR
+TESTLBLZ BR    R9
+* -----------------------------------------
+GETIN    BAL   R9,READIN
+         AP    #RECTSTD,P1
+*
+*        BAL   R9,PARSLBL
+         CLI   LABEL,C' '          Q. NO LABEL, GO CHECK OPCODE
+         BE    CHKOPC
+*
+         BAL   R9,TESTLBL          CHECK LABEL, AND GO TO FOUND
+CHKOPC   BAL   R9,TESTOPC          CHECK OPCODE, AND GO TO FOUND
+         B     GETIN                  NOPE.
+* -------------------------------------------
+* OKAY, GOT THE LABEL, SEE IF IT'S IN THE TABLE.
+* IF NOT, GO READ
+* IF YES, SET UP THE COMMAND,
+* AND DETERMINE IF IT'S DATA OR INSTRUCTION.
+* -------------------------------------------
+FOUNDINI AP    #RECSOK,P1
+         MVC   ATLINE(99),SPACES
+         MVC   ATLINE(L'INITATL),INITATL
+         MVC   ATLINE+2(7),DLOADLOC
+**       MVC   ATLINE+7(2),=C'.+'
+         MVC   ATLINE+9(5),1(R3)
+         MVI   ATLINE+14,C'.'
+         MVC   ATLINE+15(4),DADDLOC
+         MVC   ATLINE+20(8),LABEL    WE WRITE DATA DISPLAY TO THE
+         MVC   ATLINE+29(8),OPCODE
+         BR    R9
+*
+         CLC   DSTRING(0),LABEL
+TRYMORE  MVC   ATLINE,SPACES
+         L     R8,FOUND-4
+         LA    R8,LDSECT(R8)
+         C     R8,ENDLABEL
+         BNL   GETIN
+         LH    R1,DSTRLEN          Q. LABEL  AND  LABEL+0C.
+         EX    R1,TRYMORE-6
+         BE    FOUND                  YEP, GO LOAD IT
+         MVC   LBLOPCOD,SPACES        NO, INIT
+         B     GETIN
+*
+         DC    F'0'
+FOUND    ST   R8,FOUND-4
+         BAL   R9,FOUNDINI
+*
+         CLI   DTYPE,C'O'
+         BNE   SETF
+         LA    R0,1
+         AH    R0,DCOUNT
+         STH   R0,DCOUNT
+         B     SETF+4
+SETF     MVI   DFOUND,C'F'
+         CLC   OPCODE,=C'DC '
+         BE    ITSALIST
+         CLC   OPCODE,=C'DCB '
+         BE    ITSALIST
+         CLC   OPCODE,=C'DS '
+         BNE   NOTLIST
+         CLC   =C'0H ',OPERAND
+         BE    NOTLIST
+ITSALIST MVI   DTYPE,C'L'
+         MVI   ATLINE,C'L'
+NOTLIST  CLI   DTYPE,C'L'
+         BNE   INST
+         MVI   ATLINE,C'L'
+         MVC   ATLINE+16(3),DLISTLEN
+DATA     BAL   R10,WTOATLIN
+         B     TRYMORE
+* ==========================CHECK OPCODE=================
+*
+* OKAY, NOW I'M CONFUSED.  JUST DID THE LIST.
+* NOW WE'RE GOING TO DO A BREAK
+* AND THEN 1-2 LISTS  FOR THE OPERAND(S)
+*
+* INSTRUCTION TYPES ARE:   RR,  RX,  RS,  SI,  SS
+*
+* WE CAN DO A BREAK ON RR INSTRUCTIONS, BUT NOTHING ELSE.
+* THEY DON'T HAVE ASSOCIATED MEMORY LOCATIONS.
+*
+* SHIFT LOGICAL/ALGEBRAIC DON'T HAVE MEMORY LOCATIONS
+*
+* FOR AN RX INSTRUCTION, THERE CAN BE A BASE AND AN INDEX REGISTER.
+*    MAKERX DOES THOSE
+* FOR OTHER INSTRUCTIONS,  THERE CANNOT BE AN INDEX REGISTER.
+*    MAKELOOP DOES ALL THE OTHERS
+*
+INST     MVI   ATLINE,C'A'
+         MVC   ATLINE+15(4),DADDLOC     ADD+/=0C.
+*        MVC   ATLINE+20(8),LABEL
+*        MVC   ATLINE+30(5),OPCODE
+         LA    R14,ATLINE+38
+         CLC   ATLINE+15(2),SPACES      IF THERE IS  +/-, CANNOT DO
+         BNE   INSTPUTA                 REGS, 'CAUSE DON'T HAVE INST.
+         CLI   7(R3),C'9'
+         BE    INSTCLI
+         CLI   7(R3),C'8'     SHIFT AND BXH/BXLE INSTRUCTIONS
+         BE    INSTPUTA       NO MEMORY STUFF
+         CLI   7(R3),C'0'
+         BL    INSTMAK
+         CLI   7(R3),C'3'
+         BH    INSTMAK
+         MVC   ATLINE+38(7),=C'RR INST'
+***      MVC   ATLINE+61(4),OPCODE
+***      MVC   ATLINE+66(4),7(R3)
+         B     INSTPUTA
+*
+INSTCLI  LA    R2,11(R3)      CLI/MVI/OI/??  IMMEDIATE INSTS
+         MVI   ATLINE+38,C'L'
+         LA    R14,ATLINE+40
+         BAL   R7,GETAREG1
+         MVC   0(3,R14),0(R2)
+         MVI   3(R14),C'.'
+         MVI   6(R14),C''''
+         MVC   7(2,R14),9(R3)
+         MVI   9(R14),C''''
+         BAL   R9,SHOWINST
+         B     INSTPUTA
+*
+INSTMAK  BAL   R9,MAKELIST
+INSTPUTA BAL   R10,PUTATLIN
+         B     TRYMORE
+* -------------------------------------------------
+MAKELIST CLI   6(R3),C' '
+         BNER  R9
+         CLI   7(R3),C' '
+         BER   R9
+         CLI   11(R3),C' '    Q.  R-R   INST
+         BER   R9                 YES, SKIP
+         LA    R4,11(R3)     FIRST RDDD STRING
+         CLI   8(R4),C' '    Q. STRING TOO LONG?
+         BNER  R9                YES, SKIP IT
+*
+         CLI   7(R3),C'4'     RXF INST?
+         BE    MAKERX         IF SO, CAN HAVE BASE+INDEX REGS+OFFSET
+         CLI   7(R3),C'5'
+         BE    MAKERX
+         LA    R2,11(R3)
+         B     MAKELOOP       IF NOT, JUST REG+OFFSET
+*
+* NOTIMMED MVC   12(2,13),3(R3)   581EF001  ADD R14+R15+001
+*
+* THIS ROUTINE GETS 1 OR 2 REGISTERS (BASE + INDEX_
+*
+*
+GETAREG2 LA    R0,2           ASSUME 2 REGS
+         B     GETAREGL
+GETAREG1 LA    R0,1
+GETAREGL CLI   0(R2),C'0'     Q.  REG=0
+         BE    GETAREGZ           YES, SKIP IT.
+         SR    R1,R1
+         IC    R1,0(R2)       LOAD REG
+         CH    R1,=H'234'     A-F  OR  1-0
+         BH    *+8            1-9 FINE,  A-F ADD  +57 TO GET  FA-FF
+         LA    R1,57(R1)
+         N     R1,=F'15'           CLEAR HIGH BITE
+         SLL   R1,1                * 2 = INDEX INTO THE 000102-1415
+         LA    R1,MAKEREGS(R1)     GET ADDR OF REG               TABLE
+         MVC   0(2,R14),0(R1)      COPY TO PRINT AREA
+         MVC   2(3,R14),=C'R%+'    FIX  12  TO  12R%+
+*
+         CLI   0(R14),C'0'         Q.  08R%+
+         BNE   *+12                    NO
+         MVC   0(6,R14),1(R14)         YES, MAKE IT 8R%+
+         BCTR  R14,0                   SUBT 1 FROM PRINT LOC
+         LA    R14,5(R14)              NEXT PRINT LOC
+GETAREGZ LA    R2,1(R2)            NEXT REGISTER
+         BCT   R0,GETAREGL         LOOP IF BASE+INDEX
+         BR    R7
+*
+MAKEREGS DC    C'00010203040506070809101112131415'
+* ---------------------FORMAT 13R%+8R%+123.-------------------------
+MAKERX   LA    R2,10(R3)           POINT TO BASE
+*        LA    R14,ATLINE+32       AND PRINT LOC
+         MVI   0(R14),C'L'
+         LA    R14,2(R14)
+         BAL   R7,GETAREG2         GET BOTH REGS
+         MVC   0(3,R14),0(R2)      AND ADD THE OFFSET
+         MVI   3(R14),C'.'
+         MVC   4(4,R14),DINSTLEN
+*        B     SHOWINST
+         BR    R9
+*
+*  R2 = FROM LOCATION    (A REGISTER)
+*  R14 = PRINT LOCATION
+*  R14 = PRINT LOCATION  PAST "L "
+*
+* ---------------------PACKED SS INSTRUCTIONS HAVE 2 LENGTHS----
+MAKEL1   DC    CL4' '
+MAKEL2   DC    CL4' '
+*
+MAKELEN  MVC   MAKEL1,DINSTLEN     INIT 3 LENGTH FIELDS
+         MVC   MAKEL2,DINSTLEN     INIT 3 LENGTH FIELDS
+         CLC   MAKEL1,SPACES
+         BNER  R7
+         MVC   DW(2),9(R3)         INDICATE ONLY 2 DIGITS
+         LA    R15,MAKEL1          POINT TO FIRST LENGTH FIELD
+         LA    R0,2
+         B     MAKELL
+* ------------------ NOT PACKED ROUTINE, JUST SAVE LENGTH #1 -------
+MAKELL0  LR    R2,R1
+         LA    R0,1
+         MVC   DW,DW+1
+*
+MAKELL   SR    R1,R1
+         IC    R1,DW               GET LENGTH DIGIT
+         CLI   DW,C'0'        Q.  0-9  OR  A-F
+         BNL   *+8                 0-9,OKAY'
+         LA    R1,57(R1)           A-F ADD X'C1' TO 'FA'
+         N     R1,=F'15'           CLEAR HIGH
+         CH    R0,H2           Q.  FIRST PASS?
+         BE    MAKELL1             YES, DO SECOND.
+         CLI   7(R3),C'F'     Q.  PACKED?
+         BNE   MAKELL2             NO, GO DO SINGLE LENGTH
+MAKELL1  CLI   7(R3),C'F'     Q.  PACKED
+         BNE   MAKELL0                  NO, JUST SAVE FIRST DIGIT
+         LA    R1,1(R1)            ADD1 TO GET REAL LENGTH
+         CVD   R1,12(R13)          DECIMAL
+         MVC   0(4,R15),ED3        SET EDIT
+         ED    0(4,R15),18(R13)    EDIT
+         LA    R15,4(R15)          BUMP OUTPUT LOC
+         MVC   DW,DW+1             BUMP TO 2ND PACKED LENGTH
+         BCT   R0,MAKELL           LOOP
+         BR    R7                  AND RETURN
+*
+* ---------------NON PACKED ROUTINE -----------
+MAKELL2  SLL   R2,4
+         LA    R1,1(R1)
+         AR    R1,R2
+*
+         CVD   R1,12(R13)          DECIMAL
+         MVC   MAKEL1,ED3          SET EDIT
+         ED    MAKEL1,18(R13)      EDIT
+         MVC   MAKEL2,MAKEL1       DUPLICATE
+         BR    R7                  RETURN
+*
+*        CLI   7(R3),C'F'
+*        BER   R7
+*        MVC   MAKEL1(12),MAKEL0
+*        BR    R7
+*
+MAKELOOP BAL   R7,MAKELEN
+*        LA    R14,2(R14)
+         LA    R2,11(R3)
+MAKELOPL MVI   0(R14),C'L'
+         LA    R14,2(R14)
+         BAL   R7,GETAREG1
+         MVC   0(3,R14),0(R2)
+         MVI   3(R14),C'.'
+*
+         MVC   4(4,R14),MAKEL1
+         MVC   MAKEL1,MAKEL2
+*
+         LA    R2,3(R2)
+         LA    R14,10(R14)
+         CLI   0(R2),C' '
+         BNE   MAKELOPL
+         BE    SHOWINST
+*
+         MVI   0(R14),C'L'
+         LA    R14,2(R14)
+         BAL   R7,GETAREG1
+         MVC   0(3,R14),0(R2)
+         MVI   3(R14),C'.'
+         MVC   4(4,R14),MAKEL2
+*
+SHOWINST CLI   FLAGTEST,C' '
+         BER   R9
+         MVC   ATLINE+72(12),7(R3)      SHOW INST FOR TESTING
+         BR    R9
+* ============================================
+* ============================================
+LISTOPCD CLI   BEGOPCDE+3,1
+         BNER   R9
+         L     R8,BEGOPCDE
+LISTOPM  MVC   LINE(8),DSTRING
+         LH    R0,DCOUNT
+         LTR   R0,R0
+         BZ    LISTOPNO
+         CVD   R0,DW
+         MVC   LINE+9(5),=C'FOUND'
+*
+         MVC   LINE+14(L'ED5),ED5
+         ED    LINE+14(L'ED5),DW+5
+         MVC   LINE+16+L'ED5(5),=C'TIMES'
+*        UNPK  LINE+32(5),DFOUND(3)
+*        TR    LINE+32(4),HEX-240
+*        MVI   LINE+36,C' '
+         B     LISTOPUT
+LISTOPNO MVC   LINE+9(18),=C'WAS NOT FOUND/USED'
+LISTOPUT BAL   R10,PUTLINE
+         LA    R8,LDSECT(R8)
+         C     R8,ENDOPCDE
+         BL    LISTOPM
+         PUT   SYSPRINT,LINE-1
+         BR    R9
+*
+LISTFLBL LA    R8,TABLE
+         CLC   =C'99',DSTRING
+         BE    LISTF99
+         MVC   DW(16),SPACES
+         MVC   LINE(L'DSTRING),DSTRING
+         CLI   DFOUND,C'F'
+         BE    LISTFF
+         LH    R0,DCOUNT
+         LTR   R0,R0
+*
+         BZ    LISTFNOT
+**       B     LISTFF
+         CVD   R0,16(R13)
+         OI    23(R13),X'0F'
+         UNPK  DW(3),22(2,R13)
+         MVC   DW+3(6),=C' TIMES'
+         B     LISTFF
+LISTF99  MVC   LINE,LINE-1
+         B     LISTFPUT
+LISTFNOT MVC   LINE+L'DSTRING(18),=C'WAS NOT FOUND/USED'
+         B     LISTFPUT
+LISTFF   MVC   LINE+L'DSTRING(09),=C'WAS FOUND'
+         MVC   LINE+L'DSTRING+11(10),DW
+LISTFPUT BAL   R10,PUTLINE
+         LA    R8,LDSECT(R8)
+         C     R8,LAST
+         BL    LISTFLBL+4
+         PUT   SYSPRINT,LINE-1
+         BR    R9
+*
+* ============================================
+SYSPRCLO DC    C'SYSPRINT WILL BE CLOSED, AND GETMAIN FREED'
+ZDCBLIST DC    A(SYSIN,OUT,IN,SYSPRINT,0)
+CLOSE    LA    R3,ZDCBLIST
+         L     R2,0(R3)
+*        PUT   SYSPRINT,LINE-1
+         MVC   LINE,LINE-1
+CLOSETM  TM    DCBOFLGS-IHADCB(R2),DCBOFOPN
+         BZ    NOCLOSE
+         C     R2,=A(SYSPRINT)
+         BNE   CLOS
+         MVC   LINE+2(L'SYSPRCLO),SYSPRCLO
+         BAL   R10,PUTLINE
+CLOS     CLOSE ((2))
+         CLI   6(R3),0
+         BZ    NOCLOSE
+         MVC   LINE+2(8),DCBDDNAM-IHADCB(R2)
+         MVC   LINE+11(6),=C'CLOSED'
+         BAL   R10,PUTLINE
+*        PUT   SYSPRINT,LINE-1
+NOCLOSE  LA    R3,4(R3)
+         L     R2,0(R3)
+         LTR   R2,R2
+         BP    CLOSETM
+         BR    R9
+* -------------------------------------------------
+Z        MVC   LINE,LINE-1
+         MVC   LINE(11),=C'INTERACTIVE'
+         PUT   OUT,LINE
+         WTO   MF=(E,SEPLINE-5
+         MVC   LINE,LINE-1
+         BAL   R9,LISTOPCD
+         BAL   R9,LISTFLBL
+         BAL   R9,LIST#REC
+         MVC   LINE,LINE-1
+         BAL   R9,CLOSE
+         L     13,4(13)
+FREEMAIN LM    R0,R1,LGETMAIN
+         FREEMAIN  R,LV=(0),A=(1)
+         SR    15,15
+         IC    15,RC
+         L     14,12(13)
+         LM    0,12,20(13)
+         BR    14
+* -------------------------------------------------
+         LTORG
+         DC    10C'XYZ'
+REC#     DC    PL4'0',PL4'89999999'
+ATABLE   DC    2A(0)
+ETABLE   DC    A(0)
+LTABLE   EQU   LDSECT
+*
+BEGLABEL DC    A(0)
+ENDLABEL DC    A(0)
+BEGOPCDE DC    A(1)
+ENDOPCDE DC    A(0)
+*
+LAST     DS    2F'0'
+LGETMAIN DC    F'2'
+AGETMAIN DC    F'0'
+EGETMAIN DC    F'0'
+INDEX    DC    2C' '
+DSECTFLG DC    C' '
+FLAGTEST DC    C' '
+RC       DC    X'00'
+P0       DC    X'0C'
+P1       DC    X'1C'
+HW       DC    H'0'
+H0       DC    H'0'
+H1       DC    H'1'
+H2       DC    H'2'
+H9       DC    H'9'
+DW       DC    2D'0'
+HEX      DC    C'0123456789ABCDEF '
+* ---------------------------------
+DSECTINI DC    CL64' '
+         ORG   DSECTINI
+         DC    C'A '
+LOADLOC  DC    CL5'FF000',C'.+'
+LISTLOC  DS    CL5'12345',C'.'
+MORE     DS    CL4   +/-0C.
+         DS    CL1
+ADDLOC   DS    CL4   +0C.
+LISTLEN  DS    CL4   LENGTH FOR L COMMAND
+INSTLEN  DS    CL4   LENGTH FOR AT OPERAND(S)
+STRLEN   DC    HL2'0'  LENGTH OF STRING
+COUNT    DC    HL2'0'  # TIMES OPCODE FOUND
+FOUNDF   DS    C       STRING FOUND FLAG
+         DS    C
+TYPE     DS    C       DATA TYPE  A/L/O
+         DS    C
+STRING   DS    CL24    LABEL STRING
+LDSECTIN EQU   *-DSECTINI
+*           =  LDSECT
+* ---------------------------------
+         DC    H'64,0',C' '
+CARD     DC    CL80' ',CL253' '
+#RECREAD DC    PL4'0'
+         $     'LISTING RECORDS READ'
+#RECTSTD DC    PL4'0'
+         $     'LISTING RECORDS TESTED'
+#LBLSTST DC    PL4'0'
+         $     'LABELS TESTED'
+#RECSOK  DC    PL4'0'
+         $     'BREAK + LIST RECORDS WRITTEN TO OUT + CONSOLE'
+         DC    X'FF'
+LIST#REC LA    R2,#RECREAD
+         SR    R3,R3
+LIST#RM  MVC   LINE(L'ED4),ED4
+         ED    LINE(L'ED4),0(R2)
+         IC    R3,4(R2)
+         MVC   LINE+L'ED4+2(0),5(R2)
+         EX    R3,*-6
+         BAL   R10,PUTLINE
+         LA    R2,6(R2,R3)
+         CLI   0(R2),C'9'
+         BL    LIST#RM
+         BR    R9
+ED4     DC    X'40202020206B212020'
+* -------------------------------
+         PUSH  PRINT
+         PRINT  NOGEN
+         DS    0D
+IN    DCB   DDNAME=IN,DSORG=PS,MACRF=GL,RECFM=FT,LRECL=366,EODAD=Z
+OUT     DCB   DDNAME=OUT,DSORG=PS,MACRF=PM,RECFM=FT,LRECL=80
+SYSIN    DCB  DDNAME=SYSIN,DSORG=PS,MACRF=GL,RECFM=FT,LRECL=80,EODAD=ZZ
+SYSPRINT DCB   DDNAME=SYSPRINT,DSORG=PS,MACRF=PM,RECFM=FT,LRECL=133
+         POP   PRINT
+* -------------------------------------------------
+*
+*        AGO   .NODOC
+         MVC   LINE+2(0),1(R2)
+PRINTDOC LA    R2,DOC
+         SR    R3,R3
+         MVC   LINE,LINE-1
+         PUT   SYSPRINT,LINE-1
+PRINTLOP IC    R3,0(R2)
+         EX    R3,PRINTDOC-6
+         BAL   R10,PUTLINE
+PRINTDO# LA    R2,2(R2,R3)
+         CLI   0(R2),99
+         BL    PRINTLOP
+         B     ERRABEND
+DOC      $     'PROBABLE SYSIN KEYWORD ERROR'
+         $     '.'
+ $ 'PARM CAN BE 1 # CHAR FOR LENGTH * 4K OF GETMAIN. DEFAULT="2" (8K)'
+         $     '.'
+ $ 'SYSIN KEYWORDS ARE'
+ $ 'LOADLOC=  80000,  FF000, 4R%, 13R%  (REQUIRED)'
+ $ 'LISTLEN=32  LENGTH OF LIST=LABEL DISPLAY'
+ $ 'INSTLEN=32  LENGTH OF INST OPERAND DISPLAY'
+ $ 'LIST=LABEL,  GENERATE LIST COMMANDS FOR THESE (CAN BE IN DSECT)'
+ $ 'BREAK=LABEL,LABEL PLACES TO SET BREAK POINTS'
+ $ 'AT= IS THE SAME AS BREAK='
+ $ 'OPCODE=OPCODE,OPCODE,OPCODE (ALL IN 1 RECORD ONLY)'
+ $ 'STOPLOC= LISTING LOC TO ABEND S0C3'
+ $ 'STOP#= PRN RECORD # TO ABEND S0C3'
+         $     '.'
+ $ 'USER MUST PUT LABELS AFTER THE CORRECT LOADLOC LOCATIONS/REGISTERS'
+         DC    X'FF'
+* .NODOC   ANOP
+* -------------------------------------
+*  UNFORTUNATELY, GONE OVER 4K.  THAT'S THE WAY IT GOES.
+* -------------------------------------
+@@PAD#0  EQU   *-QBR+4095
+@@PAD#1  EQU   @@PAD#0/(4096)
+@@PAD#2  EQU   (@@PAD#1*4096)
+         ORG   QBR+@@PAD#2
+*
+SAVEAREA DSECT 0
+         DS    3XL256
+         ORG   SAVEAREA
+         DS    XL72
+*
+LBLOPCOD DS    0CL48
+LABEL    DS    CL16
+OPCODE   DS    CL16
+OPERAND  DS    CL16
+         DS    XL5
+LINE     DS    CL133
+         DS    CL5
+ATLINE   DS    CL80,CL53
+RECORD   DS    CL80
+NEXTREC  DS    CL80
+STOPLOC  DS    CL80
+         DS    CL5
+SEPLINE  DS    CL100
+* ------------------ TABLES BELOW ARE MOSTLY SPACES
+         ORG
+         DS    XL256
+FINDCHAR DS    XL256
+TESTHEX  DS    XL256
+SPACES   EQU   FINDCHAR+66
+ZEROS    EQU   FINDSPAC+66
+* ------------------ TABLES BELOW ARE MOSTLY ZEROS
+ZEROTBLS EQU   *
+OPCDTBL  DS    XL256
+LBLTBL   DS    XL256        THE FIRST CHAR OF EACH LABEL IS KEPT,
+FINDEQ   EQU   *+C' '-C'='
+FINDSPAC DS    XL256
+FINDEND  DS    XL256
+FINDCOMA DS    XL256
+         DS    0D
+TABLE    DS    XL64
+*
+DSECT    DSECT 0
+         DS    CL2      'A '
+DLOADLOC DS    CL5,CL2  'FF000',C'.+'
+DLISTLOC DS    CL5,CL1  '12345',C'.'
+         DS    CL4
+         DS    CL1
+DADDLOC  DS    CL4   LABEL+0C.
+DLISTLEN DS    CL4   LABEL 32
+DINSTLEN DS    CL4   LABEL 32
+DSTRLEN  DS    H       05
+DCOUNT   DS    H
+DFOUND   DS    C             FLAG TO SAY IT WAS USED.
+         DS    C
+DTYPE    DS    C      A/L
+         DS    C
+* DSORTLOC EQU   *-DSECT+1
+DSTRING  DS    CL24
+LDSECT   EQU   *-DSECT
+*
+*        DCBD  DEVD=DA
+         END   QBR
