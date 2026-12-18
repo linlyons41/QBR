@@ -63,18 +63,31 @@ There can only be 1 OPCODE= that can have several operands.  (it's saved and don
 - OPCODE=   Stop at every instruction or macro with these
             names (PACK, GETMAIN, your own macros, etc.)
 
-## Running it
+## Running it  --  first a couple actual output lines, BUT L goes to console and  A  to the //OUT  file.
 
-MY usual setup is a set of batch files for the program I'M
-testing. For a program named QPARM:
+    A FF000.+007C2.         SCANMORE
+    A FF000.+007D4.         WRITE
+    L FF000.+00A18.  96     FIELDS   
+    L FF000.+00A69.  96     LINE
+    L FF000.+00AF9.  96     CARD  
+    INTERACTIVE  <==  tells z390, "That's all the setup, start the test run.
 
-- QPARM.BAT   assembles, links and runs QPARM (ASMLG), which
+    "A" comes from  AT  which is the command on 'real' IBM systems.
+    "A" commands have real addresses,  and are written to   //out
+    "L" commands can have either real addresses or register+offset addresses, and are written to the console.
+    "L" commands are from  LIST=  SYSIN cards, and have 5 byte offsets from the listing
+    There are also "L"  commands generated from  "A"  commands, to show date fields,
+    which have 3 byte offsets from the instruction in the listing.
+
+## MY usual setup is a set of batch (.BAT) files for the program I'M testing. For a program named QPARM:
+
+- QPARM.BAT  assembles, links and runs QPARM (ASMLG), which
               produces the .PRN listing
 - QPARMB.BAT  runs QBR against that listing and the SYSIN control
               cards, and creates the break point commands
 - QPARMR.BAT  just runs QPARM, without assembling and linking
 - QPARMT.BAT  runs QPARM in normal z390 test mode
-- QPARMTT.BAT sets the QBR break points, from QPARMB, then runs QPARM test.
+- QPARMTT.BAT  sets the QBR break points, from QPARMB, then runs QPARM test.
 
 To tell z390 to use the break points, QPARMTT.BAT sets G to the
 program's path and name (no extension), points BREAK at the file
