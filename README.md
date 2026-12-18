@@ -1,11 +1,11 @@
 # QBR
 
-QBR builds break point commands for the z390 emulator.
+QBR.MLC  builds break point commands for the z390 emulator.
 It reads the .PRN listing from a z390 assembly, plus a SYSIN
 file of control cards naming the labels where you want break
 points, and writes a file of break point cards.
 
-## What it produces
+## What it produces - break commands, which require LOADLOC=a real address, not a base register and offset.
 
 Each card sets an address stop at a label. Along with the
 break point command, it shows the label and opcode, then
@@ -24,6 +24,22 @@ Example:
 - L 11R%+31F. means R11 + 31F, for 1 byte
 - D200B31F is the object code
 
+
+## List= commands are shown on the console, to be used during the run.
+
+Example:
+
+L=13R%+321.  121   LINE  DS
+L=13R%+3A5.  80    CARD  DS
+
+## Opcode= commands are like BREAK= commands, but stop at op-codes. 
+There can only be 1 OPCODE= that can have several operands.  (it's saved and done after the end of SYSIN)
+
+ Example:
+ 
+ OPCODE=BUBBLE,TRT
+
+   
 ## Control cards (SYSIN)
 
     LOADLOC=FE000
@@ -49,7 +65,7 @@ Example:
 
 ## Running it
 
-The usual setup is a set of batch files for the program you're
+MY usual setup is a set of batch files for the program I'M
 testing. For a program named QPARM:
 
 - QPARM.BAT   assembles, links and runs QPARM (ASMLG), which
@@ -58,7 +74,7 @@ testing. For a program named QPARM:
               cards, and creates the break point commands
 - QPARMR.BAT  just runs QPARM, without assembling and linking
 - QPARMT.BAT  runs QPARM in normal z390 test mode
-- QPARMTT.BAT sets the QBR break points, then runs QPARM
+- QPARMTT.BAT sets the QBR break points, from QPARMB, then runs QPARM test.
 
 To tell z390 to use the break points, QPARMTT.BAT sets G to the
 program's path and name (no extension), points BREAK at the file
@@ -74,6 +90,7 @@ I used QBR to test QBR, with the same kind of batch files.
 
 ## Requirements
 
-- z390 with support for reading break points from a file
+- z390 with support for reading break points from a file.
+All current versions have this support.
 
 Written in z390 assembler by Lin Lyons.
